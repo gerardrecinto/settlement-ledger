@@ -1,0 +1,3 @@
+name: settlement-ledger-infra
+runtime: go
+description: Azure resource group, PostgreSQL flexible server and AKS for settlement-ledger
