@@ -1,44 +1,63 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>settlement-ledger: from payment to bank deposit to journal</title>
+<meta name="description" content="Turns payment transactions into balanced journal entries, explains every bank deposit down to its transactions, and catches a short deposit. Go and SQLite.">
 <style>
-body{font:16px/1.5 system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;color:#1b1f24;background:#fff}
-h1{font-size:1.6rem;margin-bottom:.2rem} p.sub{color:#555;margin-top:0}
-pre{background:#0e1116;color:#d8dee9;padding:1rem;overflow:auto;border-radius:6px;font-size:13px;line-height:1.4}
-code{background:#eef;padding:0 .25rem;border-radius:3px} a{color:#0b57d0}
-@media (prefers-color-scheme:dark){body{background:#10141a;color:#e6e6e6}p.sub{color:#aaa}code{background:#232a36}a{color:#8ab4f8}}
+:root{--bg:#fff;--fg:#14181f;--mut:#566170;--card:#f5f7fa;--line:#e1e6ed;--acc:#0b57d0;--code:#0e1116;--codefg:#d8dee9}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9aa7b4;--card:#151b23;--line:#262e38;--acc:#79b8ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:62rem;margin:0 auto;padding:0 1.25rem}
+header{padding:4rem 0 2rem;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;margin:0 0 .75rem;letter-spacing:-.02em}
+.lede{font-size:1.2rem;color:var(--mut);max-width:42rem;margin:0 0 1.5rem}
+.btns a{display:inline-block;margin:0 .6rem .6rem 0;padding:.6rem 1rem;border-radius:8px;text-decoration:none;font-weight:600;border:1px solid var(--line);color:var(--fg)}
+.btns a.p{background:var(--acc);border-color:var(--acc);color:#fff}
+@media (prefers-color-scheme:dark){.btns a.p{color:#0d1117}}
+.flow{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:2rem 0 0}
+.flow span{padding:.55rem .9rem;border:1px solid var(--line);border-radius:8px;background:var(--card);font-weight:600}
+.flow i{color:var(--mut);font-style:normal}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:1rem;margin:2rem 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem}
+.stat b{display:block;font-size:1.6rem} .stat small{color:var(--mut)}
+h2{margin:2.5rem 0 .5rem}
+.steps{display:grid;grid-template-columns:2.2rem 1fr;gap:0 1rem}
+.n{width:2rem;height:2rem;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700;margin-top:.3rem}
+@media (prefers-color-scheme:dark){.n{color:#0d1117}}
+.step h3{margin:.2rem 0 .1rem} .step p{margin:0 0 .6rem;color:var(--mut)}
+pre{background:var(--code);color:var(--codefg);padding:1rem;overflow:auto;border-radius:8px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0 0 1.5rem}
+.run pre{margin-bottom:.5rem}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem 1.2rem}
+.card h3{margin-top:0} ul{padding-left:1.1rem;margin:.3rem 0}
+a{color:var(--acc)} footer{padding:2rem 0 3rem;color:var(--mut);border-top:1px solid var(--line);margin-top:3rem}
 </style></head><body>
+<header><div class="wrap">
 <h1>settlement-ledger</h1>
-<p class="sub">Payment transactions in. Balanced journals, deposit drill-down, audit trace and a SAP-shaped export out. Go, SQLite, Pulumi for Azure.</p>
-<p>This is the recorded output of <code>go run . demo -n 100000</code> on synthetic data. The demo makes one bank deposit short by 12.50 so you can see reconciliation catch it. It does not connect to SAP or Azure. <a href="https://github.com/gerardrecinto/settlement-ledger">Source and run instructions</a>.</p>
-<pre>
-== 1. Load 100000 transactions (6 countries, 5 currencies, VAT and sales tax, 3% refunds)
-loaded in 927ms
-
-== 2. Aggregate into journal lines
-100000 transactions became 168 journal lines in 708ms
-
-== 3. Settle with the bank, one deposit comes in short by 12.50 (processor fee)
-34 deposits match their transactions, 1 do not match
-  PSP-2026-11-01-CAD  expected 93446.80, bank received 93434.30, short by 12.50 CAD (2466 txns in the batch)
-
-== 4. Drill down: what is in the USD deposit for 2026-11-03?
-Deposit PSP-2026-11-03-USD  65320.03 USD
+<p class="lede">Payments in. Balanced journals out. Every bank deposit explained down to the transactions inside it, and a short deposit caught by name.</p>
+<div class="btns"><a class="p" href="#demo">See the run</a><a href="https://github.com/gerardrecinto/settlement-ledger">Source on GitHub</a></div>
+<div class="flow"><span>Customer payment</span><i>&rarr;</i><span>Journal line</span><i>&rarr;</i><span>Bank deposit</span><i>&rarr;</i><span>SAP-shaped file</span></div>
+</div></header>
+<main class="wrap">
+<div class="stats">
+<div class="stat"><b>100,000</b><small>transactions in the demo</small></div>
+<div class="stat"><b>168</b><small>journal lines, one SQL statement</small></div>
+<div class="stat"><b>34 of 35</b><small>deposits match their transactions</small></div>
+<div class="stat"><b>12.50</b><small>short deposit, found and named</small></div>
+</div>
+<p>Everything here is synthetic data from one laptop run. It does not connect to SAP or Azure. The export uses SAP FI field names so the file has the right shape, and it has not been loaded into a SAP system.</p>
+<h2 id="demo">The run</h2>
+<p>Recorded output of <code>go run . demo -n 100000</code>.</p>
+<div class="steps"><div class="n">1</div><section class="step"><h3>1. Load 100000 transactions (6 countries, 5 currencies, VAT and sales tax, 3% refunds)</h3><p>Synthetic payments across 6 countries and 5 currencies, with VAT and sales tax and 3% refunds.</p><pre>loaded in 623ms</pre></section><div class="n">2</div><section class="step"><h3>2. Aggregate into journal lines</h3><p>One INSERT ... SELECT ... GROUP BY turns every transaction into a journal line.</p><pre>100000 transactions became 168 journal lines in 437ms</pre></section><div class="n">3</div><section class="step"><h3>3. Settle with the bank, one deposit comes in short by 12.50 (processor fee)</h3><p>The bank pays out in batches. One deposit is held 12.50 short, and reconciliation names the batch, the expected amount and the gap.</p><pre>34 deposits match their transactions, 1 do not match
+  PSP-2026-11-01-CAD  expected 93446.80, bank received 93434.30, short by 12.50 CAD (2466 txns in the batch)</pre></section><div class="n">4</div><section class="step"><h3>4. Drill down: what is in the USD deposit for 2026-11-03?</h3><p>Pick any deposit and see the journal lines and transaction counts inside it. They sum to the amount received.</p><pre>Deposit PSP-2026-11-03-USD  65320.03 USD
   JE-2026-11-03  US addon         tax S0825     569 txns        5761.73
   JE-2026-11-03  US currency      tax S0825     593 txns       12010.20
   JE-2026-11-03  US game          tax S0825     572 txns       41213.44
   JE-2026-11-03  US subscription  tax S0825     620 txns        6334.66
-  2354 transactions sum to 65320.03 USD  matches the deposit
-
-== 5. Audit trace for one transaction
-transaction T00000008
+  2354 transactions sum to 65320.03 USD  matches the deposit</pre></section><div class="n">5</div><section class="step"><h3>5. Audit trace for one transaction</h3><p>Follow one payment from the customer to the journal line to the bank deposit.</p><pre>transaction T00000008
 1. Customer paid     11.01 EUR (sale addon, tax 1.76 at V19) on 2026-11-01 in DE
    Partner           PARTNER-A
 2. Journal line      JE-2026-11-01 line 5, 598 txns, USD gross 6682.63 = revenue 5614.38 + tax 1068.25
-3. Bank deposit      PSP-2026-11-01-EUR 131324.12 EUR on 2026-11-03
-
-== 6. SAP-shaped journal export (first 8 rows, USD)
-BUKRS,BELNR,BUZEI,BLART,BUDAT,WAERS,SHKZG,HKONT,WRBTR,MWSKZ,PRCTR,XBLNR,SGTXT
+3. Bank deposit      PSP-2026-11-01-EUR 131324.12 EUR on 2026-11-03</pre></section><div class="n">6</div><section class="step"><h3>6. SAP-shaped journal export (first 8 rows, USD)</h3><p>Rows use SAP FI field names. The writer refuses to produce a file where a document does not balance.</p><pre>BUKRS,BELNR,BUZEI,BLART,BUDAT,WAERS,SHKZG,HKONT,WRBTR,MWSKZ,PRCTR,XBLNR,SGTXT
 1000,JE-2026-11-01,001,SA,2026-11-01,USD,S,113000,68216.17,,CA,JE-2026-11-01,Daily store settlement 2026-11-01
 1000,JE-2026-11-01,002,SA,2026-11-01,USD,H,220000,3243.87,G5,CA,JE-2026-11-01,Daily store settlement 2026-11-01
 1000,JE-2026-11-01,003,SA,2026-11-01,USD,H,400000,64972.30,,CA,JE-2026-11-01,Daily store settlement 2026-11-01
@@ -47,10 +66,7 @@ BUKRS,BELNR,BUZEI,BLART,BUDAT,WAERS,SHKZG,HKONT,WRBTR,MWSKZ,PRCTR,XBLNR,SGTXT
 1000,JE-2026-11-01,006,SA,2026-11-01,USD,H,400000,60060.86,,DE,JE-2026-11-01,Daily store settlement 2026-11-01
 1000,JE-2026-11-01,007,SA,2026-11-01,USD,S,113000,70354.99,,FR,JE-2026-11-01,Daily store settlement 2026-11-01
 1000,JE-2026-11-01,008,SA,2026-11-01,USD,H,220000,11723.93,V20,FR,JE-2026-11-01,Daily store settlement 2026-11-01
-126 postings, every document debits equal credits
-
-== 7. Partner revenue share (local currency, net of tax)
-partner    cur   share     txns              net             owed
+126 postings, every document debits equal credits</pre></section><div class="n">7</div><section class="step"><h3>7. Partner revenue share (local currency, net of tax)</h3><p>Owed per partner and currency, computed in local currency so FX does not leak into the share.</p><pre>partner    cur   share     txns              net             owed
 PARTNER-A  CAD   30.0%     2717        141730.32         42519.10
 PARTNER-A  EUR   30.0%     5505        190213.23         57063.97
 PARTNER-A  GBP   30.0%     2826         84692.46         25407.74
@@ -65,9 +81,16 @@ PARTNER-C  CAD   40.0%     2808        147907.44         59162.98
 PARTNER-C  EUR   40.0%     5425        187658.37         75063.35
 PARTNER-C  GBP   40.0%     2654         78488.84         31395.54
 PARTNER-C  JPY   40.0%     2787         15555420          6222168
-PARTNER-C  USD   40.0%     2750        103294.14         41317.66
-
-== 8. Invariants
-ledger is consistent: every transaction is in a journal line, every document balances
-</pre>
+PARTNER-C  USD   40.0%     2750        103294.14         41317.66</pre></section><div class="n">8</div><section class="step"><h3>8. Invariants</h3><p>Checks that fail the run if a transaction has no journal line, a document is out of balance, or totals drift.</p><pre>ledger is consistent: every transaction is in a journal line, every document balances</pre></section></div>
+<h2>Run it yourself</h2>
+<div class="run"><pre>git clone https://github.com/gerardrecinto/settlement-ledger
+cd settlement-ledger
+go run . demo -n 100000</pre></div>
+<p>Needs Go 1.26 or newer. No other setup. SQLite is bundled.</p>
+<div class="cols">
+<div class="card"><h3>What it does</h3><ul><li>Aggregate into balanced journal lines</li><li>Drill a deposit down to its transactions</li><li>Reconcile deposits and flag a shortfall</li><li>Trace one payment end to end</li><li>Write a SAP-shaped journal file</li><li>Compute partner revenue share</li></ul></div>
+<div class="card"><h3>What it does not do</h3><ul><li>Connect to SAP or post IDocs</li><li>Run against a live Postgres</li><li>Handle late-arriving data</li><li>Run at 50 million a day (the demo is 100,000, one run)</li><li>Deploy: the Pulumi program for Azure was never applied</li></ul></div>
+</div>
+</main>
+<footer><div class="wrap">Built by <a href="https://github.com/gerardrecinto">Gerard Recinto</a>. <a href="https://github.com/gerardrecinto/settlement-ledger">Source and tests</a>.</div></footer>
 </body></html>

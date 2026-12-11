@@ -1,8 +1,10 @@
 # settlement-ledger
 
+[![ci](https://github.com/gerardrecinto/settlement-ledger/actions/workflows/ci.yml/badge.svg)](https://github.com/gerardrecinto/settlement-ledger/actions/workflows/ci.yml) [**Live demo and walkthrough**](https://gerardrecinto.github.io/settlement-ledger/)
+
 Turns payment transactions into balanced journal entries, explains every bank deposit down to the transactions inside it, traces any single payment end to end, and writes a SAP-shaped journal file. Go and SQLite, with a Pulumi program for the Azure side.
 
-**Live demo:** https://gerardrecinto.github.io/settlement-ledger/ is the recorded output of the run below, including a deposit that comes in 12.50 short and gets caught.
+The live demo is the recorded output of the run below, including a deposit that comes in 12.50 short and gets caught.
 
 Everything runs on synthetic data. It does not connect to SAP or to Azure. The export uses SAP FI field names (BUKRS, BELNR, SHKZG, HKONT, WRBTR, MWSKZ) so the file has the right shape, but I have not loaded it into a SAP system.
 
