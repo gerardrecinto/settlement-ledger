@@ -144,10 +144,10 @@ func TestSQLBillsEachChargeOnce(t *testing.T) {
 	}
 }
 
-func TestWindowDeadlineIsThreeHoursAfterUTCDayEnds(t *testing.T) {
+func TestWindowDeadlineIsFiveHoursAfterUTCDayEnds(t *testing.T) {
 	loc := time.FixedZone("PST", -8*3600)
 	w := Window{Day: time.Date(2026, 12, 11, 20, 0, 0, 0, loc)} // already Dec 12 in UTC
-	if w.Label() != "2026-12-12" || !w.Deadline().Equal(time.Date(2026, 12, 13, 3, 0, 0, 0, time.UTC)) {
+	if w.Label() != "2026-12-12" || !w.Deadline().Equal(time.Date(2026, 12, 13, 5, 0, 0, 0, time.UTC)) {
 		t.Fatalf("%s %s", w.Label(), w.Deadline())
 	}
 }

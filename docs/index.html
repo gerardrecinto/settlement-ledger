@@ -105,9 +105,9 @@ PARTNER-C  GBP   40.0%     2654         78488.84         31395.54
 PARTNER-C  JPY   40.0%     2787         15555420          6222168
 PARTNER-C  USD   40.0%     2750        103294.14         41317.66</pre></section><div class="n">8</div><section class="step"><h3>8. Invariants</h3><p>Checks that fail the run if a transaction has no journal line, a document is out of balance, or totals drift.</p><pre>ledger is consistent: every transaction is in a journal line, every document balances</pre></section></div>
 <h2 id="events">Prove every event arrived</h2>
-<p>Events stream in per partition with a sequence number. The sender also publishes a manifest per partition and UTC day: how many events, the last sequence number, and order-independent sums. The receiver tracks a high-water mark and the gaps, drops duplicates by sequence number, replays what is missing, and only calls a partition complete when the count, the sequence and the checksums all match. A charge is billed once per subscription per month, so a producer retry cannot bill twice. Revenue is due 3 hours after the UTC day ends, so a partition that cannot be proven by then closes as an exception instead of blocking.</p>
+<p>Events stream in per partition with a sequence number. The sender also publishes a manifest per partition and UTC day: how many events, the last sequence number, and order-independent sums. The receiver tracks a high-water mark and the gaps, drops duplicates by sequence number, replays what is missing, and only calls a partition complete when the count, the sequence and the checksums all match. A charge is billed once per subscription per month, so a producer retry cannot bill twice. Revenue is due 5 hours after the UTC day ends, so a partition that cannot be proven by then closes as an exception instead of blocking.</p>
 <pre>go run . stream -replay-fail 0.3 -max-replays 8
-window 2026-12-11 (UTC), revenue due by 2026-12-12T03:00:00Z
+window 2026-12-11 (UTC), revenue due by 2026-12-12T05:00:00Z
 published by sender     1000000 events in 32 partitions
 delivered to consumers  1010060 (duplicates dropped by sequence number: 10060)
 unique received         1000000

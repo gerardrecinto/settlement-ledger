@@ -22,7 +22,7 @@ export function proofs(r) {
 }
 
 // How much of the time budget the run used. The budget is the gap between the window ending
-// (midnight UTC) and the revenue deadline (03:00 UTC), here always 3 hours.
-export function budgetUsed(seconds, hours = 3) {
+// (midnight UTC) and the revenue deadline (05:00 UTC), here always 5 hours.
+export function budgetUsed(seconds, hours = 5) {
   return Math.min(1, seconds / (hours * 3600));
 }

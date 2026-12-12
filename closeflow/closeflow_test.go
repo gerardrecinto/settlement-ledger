@@ -11,7 +11,7 @@ import (
 var day = time.Date(2026, 12, 11, 0, 0, 0, 0, time.UTC)
 
 func in(n int) CloseInput {
-	return CloseInput{Window: "2026-12-11", Partitions: n, Deadline: day.Add(27 * time.Hour)}
+	return CloseInput{Window: "2026-12-11", Partitions: n, Deadline: day.Add(29 * time.Hour)}
 }
 
 // fake stands in for the worker's activities and records what the workflow asked for.

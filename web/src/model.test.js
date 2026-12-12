@@ -25,6 +25,6 @@ test("an equation fails when an event is unaccounted for", () => {
 });
 
 test("budget used is capped at one", () => {
-  assert.equal(budgetUsed(10), 10 / 10800);
+  assert.equal(budgetUsed(10), 10 / 18000);
   assert.equal(budgetUsed(99999), 1);
 });

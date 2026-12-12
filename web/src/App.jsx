@@ -147,10 +147,10 @@ export default function App() {
       <section className="card">
         <h3>Time budget</h3>
         <p className="muted">
-          The window ends at midnight UTC and revenue is due 3 hours later. This run took {r.seconds.toFixed(1)} s on one laptop-class machine.
+          The window ends at midnight UTC and revenue is due 5 hours later. This run took {r.seconds.toFixed(1)} s on one laptop-class machine.
         </p>
         <div className="bar"><i style={{ width: on ? `${Math.max(used * 100, 0.6)}%` : 0 }} /></div>
-        <p className="muted">{(used * 100).toFixed(2)}% of 3 hours</p>
+        <p className="muted">{(used * 100).toFixed(2)}% of 5 hours</p>
       </section>
 
       <footer>
