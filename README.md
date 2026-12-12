@@ -37,18 +37,20 @@ SQL does the real work: the aggregation is one `INSERT ... SELECT ... GROUP BY` 
 `stream` ingests partitioned charge events (subscriptions billed monthly) and proves nothing was lost, invented or billed twice. Delivery is a simulated at-least-once log with drops, duplicates, reordering and in-flight changes; the data is synthetic.
 
 ```
-go run . stream -replay-fail 0.3 -max-replays 8
+go run . stream -partitions 32 -events 375000 -replay-fail 0.3 -max-replays 8
 ```
 
 ```
 window 2026-12-11 (UTC), revenue due by 2026-12-12T05:00:00Z
-published by sender     1000000 events in 32 partitions
-delivered to consumers  1010060 (duplicates dropped by sequence number: 10060)
-unique received         1000000
-replayed after gaps     970 events
-partitions              0 complete, 32 healed by replay, 0 with exceptions
-charges                 998063 billed once each (1937 producer retries skipped)
-status                  closed in 3.1s (325215 events/s)
+published by sender     12000000 events in 32 partitions
+delivered to consumers  12120117 (duplicates dropped by sequence number: 120119)
+unique received         11999998
+replayed after gaps     11951 events
+partitions              0 complete, 30 healed by replay, 2 with exceptions
+charges                 11976118 billed once each (23880 producer retries skipped)
+  partition 7: received 374999 of 375000, 1 missing range(s) first at seq 117401
+  partition 15: received 374999 of 375000, 1 missing range(s) first at seq 239249
+status                  closed_with_exceptions in 135.3s (89570 events/s)
 ```
 
 How it knows:
@@ -64,7 +66,7 @@ Goroutines and channels: one delivery goroutine and one worker per partition, ea
 
 Receivers: `Event`, `ChargeKey` and `Manifest` are small immutable values with value receivers, so a method can never change the caller's copy. `Tracker` and `Report` accumulate state and use pointer receivers. `TestReceiverSemantics` shows the difference.
 
-At volume, on one laptop with other builds running: 10,000,000 events over 40 partitions took 122 s end to end (67 s of ingest into SQLite, the rest the SQL charge build) at about 590 MB peak memory. With a 20% replay failure rate and 5 attempts, 3 partitions ended one event short and closed as exceptions, and the audit agreed. The run is one machine and one run, and SQLite stands in for the OLTP database.
+At volume, on one laptop with other builds running: 12,000,000 events over 32 partitions with 30% replay failures and 8 attempts took 135 s end to end (about 590 MB peak memory). Two partitions ended one event short and closed as exceptions, and `tools/audit.py` agreed with the Go side on exactly those two. It is one machine and one run, and SQLite stands in for the OLTP database. For a quick first run use `go run . stream -events 31250`, which is 1,000,000 events in a few seconds.
 
 BI: `export-bi` writes a star schema (`fact_revenue`, `dim_period`, `completeness`, `window_close`) as CSV, and `bi/measures.dax` holds the measures for Power BI. I have not opened it in Power BI Desktop, so treat the measures as untested.
 
