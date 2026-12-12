@@ -30,7 +30,7 @@ jobs:
         run: |
           go build -o settlement-ledger .
           mkdir -p web/public
-          ./settlement-ledger -db a.db stream -partitions 32 -events 375000 -json -drop 0.001 -dup 0.01 -replay-fail 0.3 -max-replays 8 > web/public/close.json
+          ./settlement-ledger -db a.db stream -partitions 32 -events 375000 -json -drop 0.001 -dup 0.01 -replay-fail 0.1 -max-replays 8 > web/public/close.json
           ./settlement-ledger -db b.db stream -partitions 32 -events 375000 -json -drop 0.00004 -dup 0.01 -replay-fail 1 > web/public/close_exceptions.json
       - run: npm ci && npm run build
         working-directory: web
