@@ -55,7 +55,7 @@ header .wrap{position:relative}
 <header><div class="wrap">
 <h1>settlement-ledger</h1>
 <p class="lede">Payments in. Balanced journals out. Every bank deposit explained down to the transactions inside it, and a short deposit caught by name.</p>
-<div class="btns"><a class="p" href="#demo">See the run</a><a href="https://github.com/gerardrecinto/settlement-ledger">Source on GitHub</a></div>
+<div class="btns"><a class="p" href="#demo">See the run</a><a href="board/">Close board</a><a href="#events">Prove every event arrived</a><a href="https://github.com/gerardrecinto/settlement-ledger">Source on GitHub</a></div>
 <canvas id="stream" aria-label="Animation: payments flow into journal lines, then into one bank deposit, and one short deposit is flagged"></canvas>
 <div class="flow"><span>Customer payment</span><i>&rarr;</i><span>Journal line</span><i>&rarr;</i><span>Bank deposit</span><i>&rarr;</i><span>SAP-shaped file</span></div>
 </div></header>
@@ -104,6 +104,18 @@ PARTNER-C  EUR   40.0%     5425        187658.37         75063.35
 PARTNER-C  GBP   40.0%     2654         78488.84         31395.54
 PARTNER-C  JPY   40.0%     2787         15555420          6222168
 PARTNER-C  USD   40.0%     2750        103294.14         41317.66</pre></section><div class="n">8</div><section class="step"><h3>8. Invariants</h3><p>Checks that fail the run if a transaction has no journal line, a document is out of balance, or totals drift.</p><pre>ledger is consistent: every transaction is in a journal line, every document balances</pre></section></div>
+<h2 id="events">Prove every event arrived</h2>
+<p>Events stream in per partition with a sequence number. The sender also publishes a manifest per partition and UTC day: how many events, the last sequence number, and order-independent sums. The receiver tracks a high-water mark and the gaps, drops duplicates by sequence number, replays what is missing, and only calls a partition complete when the count, the sequence and the checksums all match. A charge is billed once per subscription per month, so a producer retry cannot bill twice. Revenue is due 3 hours after the UTC day ends, so a partition that cannot be proven by then closes as an exception instead of blocking.</p>
+<pre>go run . stream -replay-fail 0.3 -max-replays 8
+window 2026-12-11 (UTC), revenue due by 2026-12-12T03:00:00Z
+published by sender     1000000 events in 32 partitions
+delivered to consumers  1010060 (duplicates dropped by sequence number: 10060)
+unique received         1000000
+replayed after gaps     970 events
+partitions              0 complete, 32 healed by replay, 0 with exceptions
+charges                 998063 billed once each (1937 producer retries skipped)
+status                  closed in 3.1s (325215 events/s)</pre>
+<p>The delivery path is a simulation of an at-least-once log with drops, duplicates, reordering and in-flight changes, on synthetic data. <a href="board/">Open the close board</a> to see the partitions and the three equations that must hold.</p>
 <h2>Run it yourself</h2>
 <div class="run"><pre>git clone https://github.com/gerardrecinto/settlement-ledger
 cd settlement-ledger
@@ -111,7 +123,7 @@ go run . demo -n 100000</pre></div>
 <p>Needs Go 1.26 or newer. No other setup. SQLite is bundled.</p>
 <div class="cols">
 <div class="card"><h3>What it does</h3><ul><li>Aggregate into balanced journal lines</li><li>Drill a deposit down to its transactions</li><li>Reconcile deposits and flag a shortfall</li><li>Trace one payment end to end</li><li>Write a SAP-shaped journal file</li><li>Compute partner revenue share</li></ul></div>
-<div class="card"><h3>What it does not do</h3><ul><li>Connect to SAP or post IDocs</li><li>Run against a live Postgres</li><li>Handle late-arriving data</li><li>Run at 50 million a day (the demo is 100,000, one run)</li><li>Deploy: the Pulumi program for Azure was never applied</li></ul></div>
+<div class="card"><h3>What it does not do</h3><ul><li>Connect to SAP or post IDocs</li><li>Run against a live Postgres</li><li>Handle events that arrive after a window has closed</li><li>Run at 50 million a day (the demo is 100,000, one run)</li><li>Deploy: the Pulumi program for Azure was never applied</li></ul></div>
 </div>
 </main>
 <footer><div class="wrap">Built by <a href="https://github.com/gerardrecinto">Gerard Recinto</a>. <a href="https://github.com/gerardrecinto/settlement-ledger">Source and tests</a>.</div></footer>

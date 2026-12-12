@@ -5,6 +5,7 @@ import (
 
 	"github.com/pulumi/pulumi-azure-native-sdk/containerservice/v3"
 	"github.com/pulumi/pulumi-azure-native-sdk/dbforpostgresql/v3"
+	"github.com/pulumi/pulumi-azure-native-sdk/eventhub/v3"
 	"github.com/pulumi/pulumi-azure-native-sdk/resources/v3"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi/config"
@@ -15,6 +16,8 @@ type Resources struct {
 	Group    *resources.ResourceGroup
 	Postgres *dbforpostgresql.Server
 	Cluster  *containerservice.ManagedCluster
+	Bus      *eventhub.Namespace
+	Charges  *eventhub.EventHub
 }
 
 // Build declares a resource group, a private-by-default PostgreSQL flexible server for the
@@ -76,10 +79,43 @@ func Build(ctx *pulumi.Context) (*Resources, error) {
 		return nil, err
 	}
 
+	// Event Hubs speaks the Kafka protocol, so producers and consumers use ordinary Kafka clients.
+	// 32 partitions matches the ingest workers: one owner per partition keeps its sequence tracker local.
+	bus, err := eventhub.NewNamespace(ctx, "ledger-bus", &eventhub.NamespaceArgs{
+		ResourceGroupName: rg.Name,
+		Location:          rg.Location,
+		Sku: &eventhub.SkuArgs{
+			Name:     pulumi.String(eventhub.SkuNameStandard),
+			Tier:     pulumi.String(eventhub.SkuTierStandard),
+			Capacity: pulumi.Int(2),
+		},
+		KafkaEnabled: pulumi.Bool(true),
+	})
+	if err != nil {
+		return nil, err
+	}
+	hub, err := eventhub.NewEventHub(ctx, "charges", &eventhub.EventHubArgs{
+		ResourceGroupName:      rg.Name,
+		NamespaceName:          bus.Name,
+		PartitionCount:         pulumi.Float64(32),
+		MessageRetentionInDays: pulumi.Float64(7), // long enough to replay a missing range after an outage
+	})
+	if err != nil {
+		return nil, err
+	}
+	if _, err := eventhub.NewConsumerGroup(ctx, "ledger-ingest", &eventhub.ConsumerGroupArgs{
+		ResourceGroupName: rg.Name,
+		NamespaceName:     bus.Name,
+		EventHubName:      hub.Name,
+	}); err != nil {
+		return nil, err
+	}
+
 	ctx.Export("resourceGroup", rg.Name)
+	ctx.Export("kafkaBootstrap", pulumi.Sprintf("%s.servicebus.windows.net:9093", bus.Name))
 	ctx.Export("postgresHost", pg.FullyQualifiedDomainName)
 	ctx.Export("aksName", aks.Name)
-	return &Resources{Group: rg, Postgres: pg, Cluster: aks}, nil
+	return &Resources{Group: rg, Postgres: pg, Cluster: aks, Bus: bus, Charges: hub}, nil
 }
 
 func main() {

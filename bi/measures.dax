@@ -1,0 +1,24 @@
+-- Power BI model for the CSV files written by: settlement-ledger -db ledger.db export-bi -dir bi-out
+-- Load fact_revenue, dim_period, completeness and window_close. Relate fact_revenue[period] to
+-- dim_period[period] (many to one). Not tied to a database, so it refreshes from a folder of CSVs.
+
+Revenue = DIVIDE(SUM(fact_revenue[revenue_minor]), 100)
+
+Charges = SUM(fact_revenue[charges])
+
+Revenue Prior Month =
+CALCULATE([Revenue], DATEADD(dim_period[month_start], -1, MONTH))
+
+Revenue MoM % = DIVIDE([Revenue] - [Revenue Prior Month], [Revenue Prior Month])
+
+-- Completeness: how many partitions were proven complete (complete or healed by replay).
+Partitions Proven =
+CALCULATE(COUNTROWS(completeness), completeness[status] IN {"complete", "healed"})
+
+Partitions With Exceptions =
+CALCULATE(COUNTROWS(completeness), completeness[status] = "exception")
+
+Completeness % = DIVIDE([Partitions Proven], COUNTROWS(completeness))
+
+-- Calculated column on dim_period, so the date axis sorts and the time-intelligence measures work.
+month_start = DATE(dim_period[year], dim_period[month], 1)

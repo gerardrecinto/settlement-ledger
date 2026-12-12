@@ -1,3 +1,7 @@
 ledger.db
 *.db
 /settlement-ledger
+web/node_modules/
+web/dist/
+web/public/*.json
+bi-out/

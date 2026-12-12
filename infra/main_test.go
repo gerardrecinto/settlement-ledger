@@ -27,7 +27,7 @@ func (m *mocks) Call(pulumi.MockCallArgs) (resource.PropertyMap, error) {
 	return resource.PropertyMap{}, nil
 }
 
-func TestBuildDeclaresGroupDatabaseAndCluster(t *testing.T) {
+func TestBuildDeclaresGroupDatabaseClusterAndBus(t *testing.T) {
 	m := &mocks{}
 	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
 		_, err := Build(ctx)
@@ -44,6 +44,9 @@ func TestBuildDeclaresGroupDatabaseAndCluster(t *testing.T) {
 		"azure-native:resources:ResourceGroup":         false,
 		"azure-native:dbforpostgresql:Server":          false,
 		"azure-native:containerservice:ManagedCluster": false,
+		"azure-native:eventhub:Namespace":              false,
+		"azure-native:eventhub:EventHub":               false,
+		"azure-native:eventhub:ConsumerGroup":          false,
 	}
 	for _, ty := range m.types {
 		if _, ok := want[ty]; ok {
