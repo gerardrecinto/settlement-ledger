@@ -1,0 +1,47 @@
+name: pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Generate the close board data from real runs of the Go ingest
+        run: |
+          go build -o settlement-ledger .
+          mkdir -p web/public
+          ./settlement-ledger -db a.db stream -json -drop 0.001 -dup 0.01 -replay-fail 0.3 -max-replays 8 > web/public/close.json
+          ./settlement-ledger -db b.db stream -json -drop 0.00004 -dup 0.01 -replay-fail 1 > web/public/close_exceptions.json
+      - run: npm ci && npm run build
+        working-directory: web
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/board
+          cp -r docs/. _site/
+          cp -r web/dist/. _site/board/
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

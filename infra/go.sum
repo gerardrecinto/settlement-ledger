@@ -173,6 +173,8 @@ github.com/pulumi/pulumi-azure-native-sdk/containerservice/v3 v3.32.0 h1:VPm7ABj
 github.com/pulumi/pulumi-azure-native-sdk/containerservice/v3 v3.32.0/go.mod h1:p0YWVhe2JJdXXzedcLP8LrYCrWfQjzFpZ9QVKeYJX6A=
 github.com/pulumi/pulumi-azure-native-sdk/dbforpostgresql/v3 v3.32.0 h1:r+Vdip0DLQxVREJSyJwnQkQjxiWeioJ/oGJY8VRhhu4=
 github.com/pulumi/pulumi-azure-native-sdk/dbforpostgresql/v3 v3.32.0/go.mod h1:THRaRjU4Q2CIQRMIjCidbEKWB0bQpYg/9WYdS/rvskw=
+github.com/pulumi/pulumi-azure-native-sdk/eventhub/v3 v3.32.0 h1:xDDeu91ZqSvZMzsrbaG7Sqxjqz7FQmbFwQCr0VhZMDc=
+github.com/pulumi/pulumi-azure-native-sdk/eventhub/v3 v3.32.0/go.mod h1:MiTFzXhOWeKsO35eksXzaLwpbEyI3SPk7V9K/6+VmrY=
 github.com/pulumi/pulumi-azure-native-sdk/resources/v3 v3.32.0 h1:ZzT0Eei1bgYMyzYVNxCHkkMnzcsqDCdP/l/AKVFtsdw=
 github.com/pulumi/pulumi-azure-native-sdk/resources/v3 v3.32.0/go.mod h1:SJODQBbWrOpxWVzBNizq69KuEcmSrEfjFZ5+fBzcFrE=
 github.com/pulumi/pulumi-azure-native-sdk/v3 v3.32.0 h1:n4u/Pn01Xv6SbqeIZIySSFUEPYUNd0IoeIPMnPy4sto=

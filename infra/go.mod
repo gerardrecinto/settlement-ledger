@@ -5,6 +5,7 @@ go 1.26.6
 require (
 	github.com/pulumi/pulumi-azure-native-sdk/containerservice/v3 v3.32.0
 	github.com/pulumi/pulumi-azure-native-sdk/dbforpostgresql/v3 v3.32.0
+	github.com/pulumi/pulumi-azure-native-sdk/eventhub/v3 v3.32.0
 	github.com/pulumi/pulumi-azure-native-sdk/resources/v3 v3.32.0
 	github.com/pulumi/pulumi/sdk/v3 v3.279.0
 )

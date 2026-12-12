@@ -12,8 +12,51 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go vet ./...
-      - run: go test ./... -count=1
+      - run: go test -race ./... -count=1
       - run: go run . demo -n 20000
+  stream:
+    name: stream proof and audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go build -o settlement-ledger .
+      - name: Every event arrives and each charge is billed once
+        run: |
+          ./settlement-ledger -db s.db stream -partitions 16 -events 20000 -replay-fail 0.3 -max-replays 8 | tee out.txt
+          grep -q "closed in" out.txt
+          grep -q "0 with exceptions" out.txt
+          python3 tools/audit.py s.db
+      - name: An unreachable source closes with exceptions, and the audit agrees
+        run: |
+          ./settlement-ledger -db e.db stream -partitions 16 -events 20000 -drop 0.001 -replay-fail 1 | tee out2.txt
+          grep -q "closed_with_exceptions" out2.txt
+          set +e; python3 tools/audit.py e.db; code=$?; set -e
+          test "$code" = 2
+      - name: The audit catches a tampered row
+        run: |
+          python3 -c "import sqlite3;c=sqlite3.connect('s.db');c.execute('update raw_events set amount=amount+1 where partition=3 and seq=77');c.commit()"
+          set +e; python3 tools/audit.py s.db; code=$?; set -e
+          test "$code" = 1
+      - name: Export for BI
+        run: ./settlement-ledger -db s.db export-bi -dir bi-out && test -s bi-out/fact_revenue.csv
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm test
+        working-directory: web
+      - run: npm run build
+        working-directory: web
   infra:
     runs-on: ubuntu-latest
     steps:

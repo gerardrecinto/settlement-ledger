@@ -21,6 +21,9 @@ usage: settlement-ledger [-db FILE] <command> [flags]
   export-sap [-out FILE]       write balanced postings as CSV
   partners                     revenue share owed per partner
   check                        verify the ledger invariants
+  stream [-partitions P -events N -drop X -dup X -sink sql|count -json]
+                               ingest events, prove every one arrived, bill each charge once
+  export-bi [-dir D]           write star-schema CSV for a BI tool
 `
 
 func main() {
@@ -41,6 +44,9 @@ func main() {
 var start = time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
 
 func run(path, cmd string, args []string) error {
+	if cmd == "stream" || cmd == "export-bi" {
+		return streamMain(path, cmd, args)
+	}
 	fs := flag.NewFlagSet(cmd, flag.ContinueOnError)
 	n := fs.Int("n", 100000, "transactions to generate")
 	days := fs.Int("days", 7, "days to spread them over")
