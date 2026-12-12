@@ -16,7 +16,7 @@ const SignalPartition = "partition-verified"
 type CloseInput struct {
 	Window     string
 	Partitions int
-	Deadline   time.Time // 03:00 UTC the day after the window
+	Deadline   time.Time // 05:00 UTC the day after the window
 }
 
 // PartitionVerified is sent by each partition worker when its proof finishes.

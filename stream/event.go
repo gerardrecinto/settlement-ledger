@@ -60,7 +60,7 @@ type Manifest struct {
 // Window is one UTC day and the time by which its revenue must be produced.
 type Window struct{ Day time.Time }
 
-const closeAfterUTC = 3 * time.Hour
+const closeAfterUTC = 5 * time.Hour
 
 func (w Window) Label() string { return w.Day.UTC().Format("2006-01-02") }
 func (w Window) Deadline() time.Time {

@@ -41,7 +41,7 @@ go run . stream -replay-fail 0.3 -max-replays 8
 ```
 
 ```
-window 2026-12-11 (UTC), revenue due by 2026-12-12T03:00:00Z
+window 2026-12-11 (UTC), revenue due by 2026-12-12T05:00:00Z
 published by sender     1000000 events in 32 partitions
 delivered to consumers  1010060 (duplicates dropped by sequence number: 10060)
 unique received         1000000
@@ -57,7 +57,7 @@ How it knows:
 - **Manifests.** The sender publishes, per partition and UTC day, the event count, last sequence number and two order-independent sums (a hash of every field, and the amount). A partition is complete only when the count, the sequence and both sums match. If every sequence number arrived but the sums differ, an event changed in flight, and that is reported as a content mismatch.
 - **Replay.** Missing ranges are re-read from the retained log. If the source cannot answer within the attempt limit, the partition closes as an exception that lists what is missing.
 - **Billing once.** Transport duplicates are dropped by sequence number. A producer retry has a new sequence number but the same subscription and month, so `charges` has a primary key on that pair and keeps the first. Raw events are landed as they arrived, and `charges` is built from them in one SQL statement (ELT).
-- **The 3 hour deadline.** Revenue is due 3 hours after the UTC day ends. `closeflow/` has the Temporal workflow that waits for each partition's proof by signal and, at the deadline, builds revenue from what is proven and lists the rest as exceptions. A second workflow bills one subscription month after month with a stable key per month and continues as new every 12 months.
+- **The 5 hour deadline.** Revenue is due 5 hours after the UTC day ends. `closeflow/` has the Temporal workflow that waits for each partition's proof by signal and, at the deadline, builds revenue from what is proven and lists the rest as exceptions. A second workflow bills one subscription month after month with a stable key per month and continues as new every 12 months.
 - **Second opinion.** `python3 tools/audit.py ledger.db` recomputes every manifest from the stored rows with a separate implementation. It exits 0 when all match, 2 when it agrees with the ingest that some partitions are incomplete, 1 when they disagree. A one-row change in the database is caught (CI does this on purpose).
 
 Goroutines and channels: one delivery goroutine and one worker per partition, each worker owns its tracker (no locks), and all workers send batches over a channel to one database writer.
